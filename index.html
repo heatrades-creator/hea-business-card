@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEA Business Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; }
+  body {
+    background: #0a0a0a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+  }
+  #root { width: 100%; height: 100vh; display: flex; align-items: center; justify-content: center; }
+
+  @keyframes goldSweep {
+    0%   { transform: translateX(-160%) translateY(0) rotate(45deg); opacity: 0; }
+    8%   { opacity: 1; }
+    92%  { opacity: 1; }
+    100% { transform: translateX(160%) translateY(0) rotate(45deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ─── Tweaks panel ─────────────────────────────────────────────────────────────
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
+    max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+    background:rgba(250,249,247,.78);color:#29261b;
+    -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.6);border-radius:14px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);
+    font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 8px 10px 14px;cursor:move;user-select:none}
+  .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
+  .twk-x{appearance:none;border:0;background:transparent;color:rgba(41,38,27,.55);
+    width:22px;height:22px;border-radius:6px;cursor:default;font-size:13px;line-height:1}
+  .twk-x:hover{background:rgba(0,0,0,.06);color:#29261b}
+  .twk-body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;
+    overflow-y:auto;overflow-x:hidden;min-height:0;
+    scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.15) transparent}
+  .twk-body::-webkit-scrollbar{width:8px}
+  .twk-body::-webkit-scrollbar-track{background:transparent;margin:2px}
+  .twk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px;
+    border:2px solid transparent;background-clip:content-box}
+  .twk-body::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.25);
+    border:2px solid transparent;background-clip:content-box}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{display:flex;justify-content:space-between;align-items:baseline;
+    color:rgba(41,38,27,.72)}
+  .twk-lbl>span:first-child{font-weight:500}
+  .twk-val{color:rgba(41,38,27,.5);font-variant-numeric:tabular-nums}
+  .twk-sect{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(41,38,27,.45);padding:10px 0 0}
+  .twk-sect:first-child{padding-top:0}
+  .twk-field{appearance:none;width:100%;height:26px;padding:0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;
+    background:rgba(255,255,255,.6);color:inherit;font:inherit;outline:none}
+  .twk-field:focus{border-color:rgba(0,0,0,.25);background:rgba(255,255,255,.85)}
+  .twk-slider{appearance:none;-webkit-appearance:none;width:100%;height:4px;margin:6px 0;
+    border-radius:999px;background:rgba(0,0,0,.12);outline:none}
+  .twk-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:14px;height:14px;border-radius:50%;background:#fff;
+    border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+  .twk-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+    background:#fff;border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+  .twk-toggle{position:relative;width:32px;height:18px;border:0;border-radius:999px;
+    background:rgba(0,0,0,.15);transition:background .15s;cursor:default;padding:0}
+  .twk-toggle[data-on="1"]{background:#34c759}
+  .twk-toggle i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+  .twk-toggle[data-on="1"] i{transform:translateX(14px)}
+  .twk-swatch{appearance:none;-webkit-appearance:none;width:56px;height:22px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:6px;padding:0;cursor:default;
+    background:transparent;flex-shrink:0}
+  .twk-swatch::-webkit-color-swatch-wrapper{padding:0}
+  .twk-swatch::-webkit-color-swatch{border:0;border-radius:5.5px}
+  .twk-swatch::-moz-color-swatch{border:0;border-radius:5.5px}
+  .twk-btn{appearance:none;height:26px;padding:0 12px;border:0;border-radius:7px;
+    background:rgba(0,0,0,.78);color:#fff;font:inherit;font-weight:500;cursor:default}
+  .twk-btn:hover{background:rgba(0,0,0,.88)}
+  .twk-btn.secondary{background:rgba(0,0,0,.06);color:inherit}
+  .twk-btn.secondary:hover{background:rgba(0,0,0,.1)}
+`;
+
+function useTweaks(defaults) {
+  const [values, setValues] = useState(defaults);
+  const setTweak = useCallback((keyOrEdits, val) => {
+    const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
+      ? keyOrEdits : { [keyOrEdits]: val };
+    setValues(prev => ({ ...prev, ...edits }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits }, '*');
+  }, []);
+  return [values, setTweak];
+}
+
+function TweaksPanel({ title = 'Tweaks', children }) {
+  const [open, setOpen] = useState(false);
+  const dragRef = useRef(null);
+  const offsetRef = useRef({ x: 16, y: 16 });
+  const PAD = 16;
+
+  const clampToViewport = useCallback(() => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const maxRight = Math.max(PAD, window.innerWidth - w - PAD);
+    const maxBottom = Math.max(PAD, window.innerHeight - h - PAD);
+    offsetRef.current = {
+      x: Math.min(maxRight, Math.max(PAD, offsetRef.current.x)),
+      y: Math.min(maxBottom, Math.max(PAD, offsetRef.current.y)),
+    };
+    panel.style.right = offsetRef.current.x + 'px';
+    panel.style.bottom = offsetRef.current.y + 'px';
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    clampToViewport();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(clampToViewport) : null;
+    if (ro) { ro.observe(document.documentElement); return () => ro.disconnect(); }
+    window.addEventListener('resize', clampToViewport);
+    return () => window.removeEventListener('resize', clampToViewport);
+  }, [open, clampToViewport]);
+
+  useEffect(() => {
+    const onMsg = e => {
+      const t = e?.data?.type;
+      if (t === '__activate_edit_mode') setOpen(true);
+      else if (t === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const dismiss = () => {
+    setOpen(false);
+    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+  };
+
+  const onDragStart = e => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    const startRight = window.innerWidth - r.right;
+    const startBottom = window.innerHeight - r.bottom;
+    const move = ev => {
+      offsetRef.current = { x: startRight - (ev.clientX - sx), y: startBottom - (ev.clientY - sy) };
+      clampToViewport();
+    };
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel" style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd" onMouseDown={onDragStart}>
+          <b>{title}</b>
+          <button className="twk-x" aria-label="Close" onMouseDown={e => e.stopPropagation()} onClick={dismiss}>✕</button>
+        </div>
+        <div className="twk-body">{children}</div>
+      </div>
+    </>
+  );
+}
+
+function TweakSection({ label }) {
+  return <div className="twk-sect">{label}</div>;
+}
+
+function TweakRow({ label, value, children, inline = false }) {
+  return (
+    <div className={inline ? 'twk-row twk-row-h' : 'twk-row'}>
+      <div className="twk-lbl">
+        <span>{label}</span>
+        {value != null && <span className="twk-val">{value}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function TweakSlider({ label, value, min = 0, max = 100, step = 1, unit = '', onChange }) {
+  return (
+    <TweakRow label={label} value={`${value}${unit}`}>
+      <input type="range" className="twk-slider" min={min} max={max} step={step}
+             value={value} onChange={e => onChange(Number(e.target.value))} />
+    </TweakRow>
+  );
+}
+
+function TweakToggle({ label, value, onChange }) {
+  return (
+    <div className="twk-row twk-row-h">
+      <div className="twk-lbl"><span>{label}</span></div>
+      <button type="button" className="twk-toggle" data-on={value ? '1' : '0'}
+              role="switch" aria-checked={!!value} onClick={() => onChange(!value)}><i /></button>
+    </div>
+  );
+}
+
+function TweakText({ label, value, placeholder, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <input className="twk-field" type="text" value={value} placeholder={placeholder}
+             onChange={e => onChange(e.target.value)} />
+    </TweakRow>
+  );
+}
+
+function TweakColor({ label, value, onChange }) {
+  return (
+    <div className="twk-row twk-row-h">
+      <div className="twk-lbl"><span>{label}</span></div>
+      <input type="color" className="twk-swatch" value={value} onChange={e => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+// ─── Noise texture ────────────────────────────────────────────────────────────
+function generateNoiseCanvas(size, opacity) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.random() * 255;
+    img.data[i] = v; img.data[i+1] = v; img.data[i+2] = v;
+    img.data[i+3] = Math.floor(opacity * 255);
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL();
+}
+
+// ─── Tweak defaults ───────────────────────────────────────────────────────────
+const TWEAK_DEFAULTS = {
+  "perspectiveStrength": 35,
+  "glowIntensity": 0.55,
+  "glowRadius": 28,
+  "glowColor": "#ffd100",
+  "shineIntensity": 0.61,
+  "shineSize": 0.19,
+  "noiseOpacity": 0.03,
+  "sweepInterval": 6,
+  "sweepOpacity": 0.18,
+  "sweepWidth": 80,
+  "cardScale": 0.85,
+  "frontBg": "#ffffff",
+  "backBg": "#111111",
+  "frontTextColor": "#c8a000",
+  "backTextColor": "#ffd100",
+  "showBack": false,
+  "name": "Jesse Heffernan",
+  "nameFontSize": 27.5,
+  "title": "CEO - Electrician - Husband",
+  "titleFontSize": 14,
+  "tagline": "Electrical • Automation • Solar & Battery",
+  "taglineFontSize": 13,
+  "phone": "0481 267 812",
+  "contactFontSize": 12,
+  "email": "HEA.Trades@gmail.com",
+  "abn": "33 927 343 793",
+  "rec": "37307",
+  "qrDataUrl": "",
+  "logoDataUrl": ""
+};
+
+// ─── Image uploader (tweaks panel widget) ─────────────────────────────────────
+function ImageUploader({ onUpload, label, currentUrl, size = 120, shape = 'square' }) {
+  const inputRef = useRef(null);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+      <div
+        onClick={() => inputRef.current.click()}
+        style={{
+          width: size, height: shape === 'rect' ? size * 0.5 : size,
+          border: '2px dashed rgba(255,209,0,0.4)', borderRadius: 6,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer', flexDirection: 'column', gap: 6,
+          background: 'rgba(255,209,0,0.04)', position: 'relative', overflow: 'hidden',
+        }}
+      >
+        {currentUrl ? (
+          <>
+            <img src={currentUrl} style={{ width: '100%', height: '100%', objectFit: 'contain' }} alt="" />
+            <div style={{
+              position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              opacity: 0, transition: 'opacity 0.15s',
+            }}
+              onMouseEnter={e => e.currentTarget.style.opacity = 1}
+              onMouseLeave={e => e.currentTarget.style.opacity = 0}
+            >
+              <span style={{ color: '#ffd100', fontSize: 10, fontFamily: 'Inter', fontWeight: 600 }}>Replace</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,209,0,0.55)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+            </svg>
+            <span style={{ color: 'rgba(255,209,0,0.5)', fontSize: 10, fontFamily: 'Inter', textAlign: 'center', lineHeight: 1.3 }}>{label}</span>
+          </>
+        )}
+      </div>
+      <input ref={inputRef} type="file" accept="image/*" style={{ display: 'none' }}
+        onChange={e => {
+          const file = e.target.files[0]; if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => onUpload(ev.target.result);
+          reader.readAsDataURL(file); e.target.value = '';
+        }}
+      />
+    </div>
+  );
+}
+
+// ─── Card Front ───────────────────────────────────────────────────────────────
+function CardFront({ tw, onLogoUpload }) {
+  const tc = tw.frontTextColor;
+  return (
+    <div style={{
+      width: '100%', height: '100%',
+      background: tw.frontBg, borderRadius: 12,
+      display: 'flex', flexDirection: 'column',
+      alignItems: 'flex-start', justifyContent: 'space-between',
+      padding: '28px 32px', position: 'relative', overflow: 'hidden',
+    }}>
+      {/* Logo — click to upload */}
+      <div
+        onClick={onLogoUpload}
+        style={{ height: 52, maxWidth: 260, cursor: 'pointer', display: 'flex', alignItems: 'center', position: 'relative' }}
+        title="Click to upload logo"
+      >
+        {tw.logoDataUrl ? (
+          <>
+            <img src={tw.logoDataUrl} alt="Logo" style={{ height: '100%', width: 'auto', objectFit: 'contain', maxWidth: 260 }} />
+            <div style={{
+              position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.75)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              opacity: 0, transition: 'opacity 0.15s', borderRadius: 4,
+            }}
+              onMouseEnter={e => e.currentTarget.style.opacity = 1}
+              onMouseLeave={e => e.currentTarget.style.opacity = 0}
+            >
+              <span style={{ color: '#333', fontSize: 10, fontFamily: 'Inter', fontWeight: 600 }}>Replace logo</span>
+            </div>
+          </>
+        ) : (
+          <div style={{
+            height: '100%', width: 200,
+            border: '2px dashed rgba(0,0,0,0.18)', borderRadius: 6,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+          }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.3)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+            </svg>
+            <span style={{ color: 'rgba(0,0,0,0.3)', fontSize: 11, fontFamily: 'Inter' }}>Upload logo</span>
+          </div>
+        )}
+      </div>
+
+      {/* Tagline */}
+      <div style={{ color: tc, fontFamily: 'Inter', fontWeight: 700, fontStyle: 'italic', fontSize: tw.taglineFontSize, letterSpacing: '0.04em' }}>
+        {tw.tagline}
+      </div>
+
+      {/* Name + contact */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 5, width: '100%' }}>
+        <div style={{ color: tc, fontFamily: 'Inter', fontWeight: 800, fontSize: tw.nameFontSize, letterSpacing: '0.01em' }}>{tw.name}</div>
+        <div style={{ color: tc, fontFamily: 'Inter', fontWeight: 500, fontSize: tw.titleFontSize, opacity: 0.8 }}>{tw.title}</div>
+        <div style={{ display: 'flex', gap: 16, marginTop: 3, flexWrap: 'wrap' }}>
+          <span style={{ color: tc, fontFamily: 'Inter', fontWeight: 500, fontSize: tw.contactFontSize, opacity: 0.7 }}>{tw.phone}</span>
+          <span style={{ color: tc, fontFamily: 'Inter', fontWeight: 500, fontSize: tw.contactFontSize, opacity: 0.7 }}>{tw.email}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Card Back ────────────────────────────────────────────────────────────────
+function CardBack({ tw, onQRUpload }) {
+  const gold = tw.backTextColor;
+  return (
+    <div style={{
+      width: '100%', height: '100%',
+      background: tw.backBg, borderRadius: 12,
+      display: 'flex', flexDirection: 'column',
+      alignItems: 'center', justifyContent: 'center',
+      padding: '24px 28px 60px 28px',
+      position: 'relative', overflow: 'hidden',
+    }}>
+      {/* QR Code */}
+      <div style={{ marginBottom: 14, position: 'relative' }}>
+        {tw.qrDataUrl ? (
+          <div style={{ position: 'relative', cursor: 'pointer' }} onClick={onQRUpload}>
+            <img src={tw.qrDataUrl} alt="QR code"
+              style={{ width: 118, height: 118, objectFit: 'contain', display: 'block', borderRadius: 4 }} />
+            <div style={{
+              position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.55)', borderRadius: 4,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              opacity: 0, transition: 'opacity 0.15s',
+            }}
+              onMouseEnter={e => e.currentTarget.style.opacity = 1}
+              onMouseLeave={e => e.currentTarget.style.opacity = 0}
+            >
+              <span style={{ color: gold, fontSize: 10, fontFamily: 'Inter', fontWeight: 600 }}>Replace</span>
+            </div>
+          </div>
+        ) : (
+          <div onClick={onQRUpload} style={{
+            width: 118, height: 118,
+            border: `2px dashed ${gold}55`, borderRadius: 6,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'pointer', flexDirection: 'column', gap: 8,
+          }}>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={gold + '88'} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+            </svg>
+            <span style={{ color: gold + '88', fontSize: 10, fontFamily: 'Inter', textAlign: 'center', lineHeight: 1.4 }}>
+              Upload QR<br/>image
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Title + Name — centred */}
+      <div style={{ textAlign: 'center', marginBottom: 8 }}>
+        <div style={{ color: gold, fontFamily: 'Inter', fontWeight: 700, fontSize: tw.titleFontSize || 15, fontStyle: 'italic', letterSpacing: '0.01em', marginBottom: 6 }}>{tw.title}</div>
+        <div style={{ color: gold, fontFamily: 'Inter', fontWeight: 800, fontSize: tw.nameFontSize || 18, fontStyle: 'italic', letterSpacing: '0.01em', lineHeight: 1.3 }}>{tw.name}</div>
+      </div>
+
+      {/* Bottom row — phone/email left, ABN/REC right */}
+      <div style={{
+        display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'flex-end',
+        position: 'absolute', bottom: 24, left: 0, right: 0, padding: '0 28px',
+      }}>
+        <div style={{ color: gold, fontFamily: 'Inter', fontWeight: 600, fontStyle: 'italic', fontSize: tw.contactFontSize || 11, lineHeight: 1.7 }}>
+          {tw.phone}<br/>{tw.email}
+        </div>
+        <div style={{ color: gold, fontFamily: 'Inter', fontWeight: 600, fontStyle: 'italic', fontSize: 11, lineHeight: 1.7, textAlign: 'right' }}>
+          ABN: {tw.abn}<br/>REC: {tw.rec}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Periodic diagonal gold sweep ─────────────────────────────────────────────
+function GoldSweep({ tw }) {
+  const [key, setKey] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    function schedule() {
+      timerRef.current = setTimeout(() => {
+        setKey(k => k + 1);
+        setVisible(true);
+        setTimeout(() => setVisible(false), 2800);
+        schedule();
+      }, tw.sweepInterval * 1000);
+    }
+    schedule();
+    return () => clearTimeout(timerRef.current);
+  }, [tw.sweepInterval]);
+
+  if (!visible) return null;
+
+  return (
+    <div key={key} style={{ position: 'absolute', inset: 0, borderRadius: 12, overflow: 'hidden', pointerEvents: 'none', zIndex: 1 }}>
+      <div style={{
+        position: 'absolute',
+        top: '-50%', left: '-50%',
+        width: `${tw.sweepWidth}%`, height: '300%',
+        background: `linear-gradient(to right,
+          transparent 0%,
+          rgba(255,209,0,${tw.sweepOpacity * 0.3}) 30%,
+          rgba(255,209,0,${tw.sweepOpacity}) 50%,
+          rgba(255,209,0,${tw.sweepOpacity * 0.3}) 70%,
+          transparent 100%)`,
+        transform: 'translateX(-100%) translateY(-100%) rotate(45deg)',
+        animation: 'goldSweep 2.8s cubic-bezier(0.4,0,0.2,1) forwards',
+        mixBlendMode: 'screen',
+      }} />
+    </div>
+  );
+}
+
+// ─── Main card ────────────────────────────────────────────────────────────────
+function IridescentCard({ tw, onQRUpload, onLogoUpload, onFlip }) {
+  const cardRef = useRef(null);
+  const wrapRef = useRef(null);
+  const mouseRef = useRef({ x: 0.5, y: 0.5 });
+  const currentRef = useRef({ x: 0.5, y: 0.5 });
+  const [noiseUrl, setNoiseUrl] = useState('');
+  const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    setNoiseUrl(generateNoiseCanvas(256, tw.noiseOpacity * 8));
+  }, [tw.noiseOpacity]);
+
+  useEffect(() => {
+    let raf;
+    function tick() {
+      const cur = currentRef.current;
+      const target = mouseRef.current;
+      const ease = isHovered ? 0.09 : 0.04;
+      cur.x += (target.x - cur.x) * ease;
+      cur.y += (target.y - cur.y) * ease;
+
+      const card = cardRef.current;
+      if (!card) { raf = requestAnimationFrame(tick); return; }
+
+      const px = tw.perspectiveStrength;
+      const rx = (cur.y - 0.5) * -px;
+      const ry = (cur.x - 0.5) * px;
+      card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${isHovered ? 1.03 : 1})`;
+
+      // Flat brand gold specular shine
+      const shineEl = card.querySelector('.shine-layer');
+      if (shineEl) {
+        const ss = tw.shineSize * 110;
+        const si = isHovered ? tw.shineIntensity : tw.shineIntensity * 0.25;
+        shineEl.style.background = `radial-gradient(ellipse ${ss}% ${ss * 0.65}% at ${cur.x * 100}% ${cur.y * 100}%,
+          rgba(255,255,255,${si * 0.7}) 0%,
+          rgba(255,209,0,${si * 0.55}) 30%,
+          rgba(255,180,0,${si * 0.2}) 60%,
+          transparent 80%)`;
+      }
+
+      // Static gold glow
+      const wrap = wrapRef.current;
+      if (wrap) {
+        const gi = tw.glowIntensity;
+        const gr = tw.glowRadius;
+        const gc = tw.glowColor;
+        const glowAmt = isHovered ? gi : gi * 0.4;
+        wrap.style.filter = glowAmt > 0.01
+          ? `drop-shadow(0 0 ${gr * 0.35}px ${gc}) drop-shadow(0 0 ${gr}px ${gc}${Math.round(glowAmt * 0.45 * 255).toString(16).padStart(2, '0')})`
+          : 'none';
+      }
+
+      raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isHovered, tw]);
+
+  const handleMouseMove = useCallback(e => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    mouseRef.current = {
+      x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+    };
+  }, []);
+
+  const handleMouseEnter = useCallback(() => setIsHovered(true), []);
+  const handleMouseLeave = useCallback(() => {
+    setIsHovered(false);
+    mouseRef.current = { x: 0.5, y: 0.5 };
+  }, []);
+
+  const W = 630 * tw.cardScale;
+  const H = 360 * tw.cardScale;
+
+  return (
+    <div
+      ref={wrapRef}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onDoubleClick={onFlip}
+      style={{ width: W, height: H, perspective: 900, cursor: 'crosshair', willChange: 'filter' }}
+    >
+      <div
+        ref={cardRef}
+        style={{
+          width: '100%', height: '100%',
+          position: 'relative', borderRadius: 12,
+          transformStyle: 'preserve-3d',
+          transition: 'transform 0.05s linear',
+          willChange: 'transform',
+          overflow: 'hidden',
+          boxShadow: '0 12px 50px rgba(0,0,0,0.8)',
+        }}
+      >
+        {tw.showBack
+          ? <CardBack tw={tw} onQRUpload={onQRUpload} />
+          : <CardFront tw={tw} onLogoUpload={onLogoUpload} />
+        }
+
+        <GoldSweep tw={tw} />
+
+        {/* Noise overlay */}
+        <div style={{
+          position: 'absolute', inset: 0, borderRadius: 12,
+          backgroundImage: noiseUrl ? `url(${noiseUrl})` : 'none',
+          backgroundRepeat: 'repeat', backgroundSize: '256px 256px',
+          opacity: tw.noiseOpacity * 16,
+          mixBlendMode: 'overlay',
+          pointerEvents: 'none', zIndex: 6,
+        }} />
+
+        {/* Gold shine — follows cursor */}
+        <div className="shine-layer" style={{
+          position: 'absolute', inset: 0, borderRadius: 12,
+          mixBlendMode: 'screen',
+          pointerEvents: 'none', zIndex: 7,
+        }} />
+
+        {/* Rim highlight */}
+        <div style={{
+          position: 'absolute', inset: 0, borderRadius: 12,
+          border: `1px solid ${tw.showBack ? 'rgba(255,220,80,0.18)' : 'rgba(180,140,0,0.25)'}`,
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -1px 0 rgba(0,0,0,0.12)',
+          pointerEvents: 'none', zIndex: 9,
+        }} />
+      </div>
+    </div>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────────────────────
+function App() {
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const qrInputRef = useRef(null);
+  const logoInputRef = useRef(null);
+
+  const handleQRUpload = useCallback(dataUrl => setTweak('qrDataUrl', dataUrl), []);
+  const handleLogoUpload = useCallback(dataUrl => setTweak('logoDataUrl', dataUrl), []);
+  const handleFlip = useCallback(() => setTweak('showBack', !tweaks.showBack), [tweaks.showBack]);
+  const triggerQR = useCallback(() => qrInputRef.current?.click(), []);
+  const triggerLogo = useCallback(() => logoInputRef.current?.click(), []);
+
+  const clearBtnStyle = {
+    padding: '2px 8px', background: 'rgba(200,50,50,0.1)',
+    border: '0.5px solid rgba(200,50,50,0.25)', borderRadius: 5,
+    color: 'rgba(200,60,60,0.85)', fontFamily: 'Inter', fontSize: 10, cursor: 'pointer',
+  };
+
+  return (
+    <div style={{ width: '100%', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Background gradient */}
+      <div style={{
+        position: 'fixed', inset: 0,
+        background: 'radial-gradient(ellipse 80% 60% at 50% 50%, #140e00 0%, #060606 100%)',
+        pointerEvents: 'none', zIndex: 0,
+      }} />
+
+      {/* Hidden file inputs */}
+      <input ref={qrInputRef} type="file" accept="image/*" style={{ display: 'none' }}
+        onChange={e => {
+          const file = e.target.files[0]; if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => handleQRUpload(ev.target.result);
+          reader.readAsDataURL(file); e.target.value = '';
+        }}
+      />
+      <input ref={logoInputRef} type="file" accept="image/*" style={{ display: 'none' }}
+        onChange={e => {
+          const file = e.target.files[0]; if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => handleLogoUpload(ev.target.result);
+          reader.readAsDataURL(file); e.target.value = '';
+        }}
+      />
+
+      <div style={{ position: 'relative', zIndex: 1 }}>
+        <IridescentCard tw={tweaks} onQRUpload={triggerQR} onLogoUpload={triggerLogo} onFlip={handleFlip} />
+        <div style={{
+          textAlign: 'center', marginTop: 22,
+          color: 'rgba(255,209,0,0.25)',
+          fontFamily: 'Inter', fontSize: 10,
+          letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 500,
+        }}>
+          Hover for effects &nbsp;·&nbsp; Double-click to flip &nbsp;·&nbsp; Click logo / QR to upload &nbsp;·&nbsp; Open Tweaks to customise
+        </div>
+      </div>
+
+      <TweaksPanel>
+        <TweakSection label="Card side" />
+        <TweakToggle label="Show back" value={tweaks.showBack} onChange={v => setTweak('showBack', v)} />
+
+        <TweakSection label="Upload images" />
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', padding: '4px 0' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <ImageUploader onUpload={handleLogoUpload} label="Upload logo" currentUrl={tweaks.logoDataUrl} size={100} shape="rect" />
+            {tweaks.logoDataUrl && <button onClick={() => setTweak('logoDataUrl', '')} style={clearBtnStyle}>Clear logo</button>}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <ImageUploader onUpload={handleQRUpload} label="Upload QR" currentUrl={tweaks.qrDataUrl} size={100} shape="square" />
+            {tweaks.qrDataUrl && <button onClick={() => setTweak('qrDataUrl', '')} style={clearBtnStyle}>Clear QR</button>}
+          </div>
+        </div>
+
+        <TweakSection label="Shine (specular)" />
+        <TweakSlider label="Intensity" value={tweaks.shineIntensity} min={0} max={1} step={0.01} onChange={v => setTweak('shineIntensity', v)} />
+        <TweakSlider label="Size" value={tweaks.shineSize} min={0.05} max={1} step={0.01} onChange={v => setTweak('shineSize', v)} />
+
+        <TweakSection label="Glow" />
+        <TweakSlider label="Intensity" value={tweaks.glowIntensity} min={0} max={1} step={0.01} onChange={v => setTweak('glowIntensity', v)} />
+        <TweakSlider label="Radius (px)" value={tweaks.glowRadius} min={4} max={80} step={1} onChange={v => setTweak('glowRadius', v)} />
+        <TweakColor label="Colour" value={tweaks.glowColor} onChange={v => setTweak('glowColor', v)} />
+
+        <TweakSection label="Gold sweep" />
+        <TweakSlider label="Every (sec)" value={tweaks.sweepInterval} min={2} max={20} step={0.5} onChange={v => setTweak('sweepInterval', v)} />
+        <TweakSlider label="Opacity" value={tweaks.sweepOpacity} min={0} max={0.6} step={0.01} onChange={v => setTweak('sweepOpacity', v)} />
+        <TweakSlider label="Width (%)" value={tweaks.sweepWidth} min={10} max={200} step={5} onChange={v => setTweak('sweepWidth', v)} />
+
+        <TweakSection label="Perspective" />
+        <TweakSlider label="Tilt" value={tweaks.perspectiveStrength} min={0} max={35} step={0.5} onChange={v => setTweak('perspectiveStrength', v)} />
+
+        <TweakSection label="Surface" />
+        <TweakSlider label="Noise" value={tweaks.noiseOpacity} min={0} max={0.12} step={0.005} onChange={v => setTweak('noiseOpacity', v)} />
+
+        <TweakSection label="Colours" />
+        <TweakColor label="Front background" value={tweaks.frontBg} onChange={v => setTweak('frontBg', v)} />
+        <TweakColor label="Front text" value={tweaks.frontTextColor} onChange={v => setTweak('frontTextColor', v)} />
+        <TweakColor label="Back background" value={tweaks.backBg} onChange={v => setTweak('backBg', v)} />
+        <TweakColor label="Back text" value={tweaks.backTextColor} onChange={v => setTweak('backTextColor', v)} />
+
+        <TweakSection label="Size" />
+        <TweakSlider label="Scale" value={tweaks.cardScale} min={0.5} max={1.5} step={0.05} onChange={v => setTweak('cardScale', v)} />
+
+        <TweakSection label="Front — tagline" />
+        <TweakText label="Text" value={tweaks.tagline} onChange={v => setTweak('tagline', v)} />
+        <TweakSlider label="Font size" value={tweaks.taglineFontSize} min={8} max={22} step={0.5} unit="px" onChange={v => setTweak('taglineFontSize', v)} />
+
+        <TweakSection label="Front — name" />
+        <TweakText label="Name" value={tweaks.name} onChange={v => setTweak('name', v)} />
+        <TweakSlider label="Font size" value={tweaks.nameFontSize} min={10} max={36} step={0.5} unit="px" onChange={v => setTweak('nameFontSize', v)} />
+
+        <TweakSection label="Front — title" />
+        <TweakText label="Title" value={tweaks.title} onChange={v => setTweak('title', v)} />
+        <TweakSlider label="Font size" value={tweaks.titleFontSize} min={8} max={22} step={0.5} unit="px" onChange={v => setTweak('titleFontSize', v)} />
+
+        <TweakSection label="Front — contact" />
+        <TweakText label="Phone" value={tweaks.phone} onChange={v => setTweak('phone', v)} />
+        <TweakText label="Email" value={tweaks.email} onChange={v => setTweak('email', v)} />
+        <TweakSlider label="Font size" value={tweaks.contactFontSize} min={8} max={18} step={0.5} unit="px" onChange={v => setTweak('contactFontSize', v)} />
+
+        <TweakSection label="Back — details" />
+        <TweakText label="ABN" value={tweaks.abn} onChange={v => setTweak('abn', v)} />
+        <TweakText label="REC" value={tweaks.rec} onChange={v => setTweak('rec', v)} />
+      </TweaksPanel>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
